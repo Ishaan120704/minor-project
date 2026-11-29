@@ -6,7 +6,14 @@ cd "$(dirname "$0")"
 die() { echo "ERROR: $*" >&2; exit 1; }
 
 need_docker() {
-  docker info >/dev/null 2>&1 || die "Docker is not running. Start Docker Desktop (or: colima start), then retry."
+  docker info >/dev/null 2>&1 && return
+  if [ -d /Applications/Docker.app ]; then open -a Docker
+  elif command -v colima >/dev/null; then colima start
+  else die "Docker is not installed. Install Docker Desktop: https://www.docker.com/products/docker-desktop"
+  fi
+  echo "Starting Docker (first start can take a minute)..."
+  for _ in $(seq 60); do docker info >/dev/null 2>&1 && return; sleep 3; done
+  die "Docker did not start in 3 minutes. Open Docker Desktop, wait until it says running, retry."
 }
 
 free_port() { # first free TCP port >= $1
