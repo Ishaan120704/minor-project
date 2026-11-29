@@ -77,23 +77,32 @@ def parse_match(path):
     return parse_match_data(match, Path(path).stem)
 
 
+def connect(bootstrap, attempts=30):
+    """Kafka needs a while after `docker compose up`; wait instead of failing."""
+    from kafka.errors import NoBrokersAvailable
+
+    for attempt in range(1, attempts + 1):
+        try:
+            return KafkaProducer(bootstrap_servers=bootstrap, acks="all", retries=5)
+        except NoBrokersAvailable:
+            print(f"Kafka not ready at {bootstrap} (try {attempt}/{attempts}); is Docker up? Retrying in 2s...")
+            time.sleep(2)
+    raise SystemExit(f"Kafka not reachable at {bootstrap}. Run: ./run.sh up")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--file", required=True)
     parser.add_argument("--delay", type=float, default=2.0)
-    # docker-compose publishes the broker to the host on 9094 (EXTERNAL listener).
-    parser.add_argument("--bootstrap", default="localhost:9094")
+    # docker-compose publishes the broker to the host on 9094 (EXTERNAL listener). 127.0.0.1, not localhost: ::1 may be unforwarded and kafka-python then crashes.
+    parser.add_argument("--bootstrap", default="127.0.0.1:9094")
     parser.add_argument("--topic", default="deliveries")
     args = parser.parse_args()
 
     if not Path(args.file).exists():
         raise FileNotFoundError(args.file)
 
-    producer = KafkaProducer(
-        bootstrap_servers=args.bootstrap,
-        acks="all",
-        retries=5,
-    )
+    producer = connect(args.bootstrap)
     sent = 0
     try:
         for event in parse_match(args.file):

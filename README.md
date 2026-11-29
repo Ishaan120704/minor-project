@@ -3,41 +3,58 @@
 This college-demo project replays a Cricsheet JSON match through Python, Kafka, PySpark Structured Streaming, PostgreSQL and Streamlit.
 
 ## Requirements
-- Docker Desktop
-- Python 3.10+ (only for the replay producer)
-- Internet for the first Docker build
+- Docker Desktop (or Colima), running
+- Python 3.10+ (producer only; `run.sh` makes the virtual environment for you)
+- Internet for the first build
 
-## Setup
-1. Put one or more Cricsheet T20 JSON matches in `data/` (e.g. `data/match.json`, `data/match2.json`). The file name (without `.json`) becomes the match id.
-2. Start the pipeline (Kafka, topic creation, PostgreSQL, Spark, dashboard):
-   ```bash
-   docker compose up -d --build
-   docker compose logs -f spark
-   ```
-3. In another terminal, install the producer dependency and replay a match:
-   ```bash
-   python -m venv .venv
-   source .venv/bin/activate        # Windows: .venv\Scripts\Activate.ps1
-   pip install -r requirements.txt
-   python producer/replay_cricsheet.py --file data/match.json --delay 2
-   ```
-   The producer talks to Kafka on `localhost:9094` (change with `--bootstrap`).
-4. Open http://localhost:8501 and pick a match from the dropdown.
+## Run (macOS / Linux)
+```bash
+./run.sh demo
+```
+Builds and starts everything, streams a fake match, prints the dashboard URL. Open it.
 
-You can replay the same match again, or a different one, at any time; no clean-up is needed (see below).
+Everyday commands, all safe to repeat:
+
+| Command | Does |
+| --- | --- |
+| `./run.sh up` | Start Kafka, Postgres, Spark, dashboard. Picks free host ports once, saves them in `.env`. |
+| `./run.sh replay` | Stream `data/mock_01.json` (0.2 s per ball). |
+| `./run.sh replay data/match.json 1` | Stream a chosen file, 1 s per ball. |
+| `./run.sh status` | Containers and rows stored per match. |
+| `./run.sh logs spark` | Last log lines of a service. |
+| `./run.sh down` | Stop. Data kept. |
+| `./run.sh reset` | Delete all stored data, start clean. |
+
+Windows: use WSL, or run the `docker compose` and `python producer/replay_cricsheet.py` commands from `run.sh` by hand.
+
+### If a rerun fails
+| Symptom | Fix |
+| --- | --- |
+| `Docker is not running` | Open Docker Desktop (or `colima start`). |
+| `port is already allocated` | Delete `.env`, run `./run.sh up` (re-picks ports). Kafka port 9094 must be free. |
+| `Kafka not ready ... Retrying` | Normal for ~30 s after `up`. Still failing: `./run.sh logs kafka`. |
+| Dashboard empty | Replay a match: `./run.sh replay`. Check `./run.sh status`. |
+| Anything odd | `./run.sh reset`. |
+
+## Mock data
+No Cricsheet download needed. `data/mock_01.json` to `mock_03.json` are generated fake T20 matches (fictional teams and players) in Cricsheet format. Make more:
+```bash
+./run.sh mock --count 10
+```
+Same seed gives the same match. Real Cricsheet files in `data/` work the same way.
 
 ## Stop / reset
-- Stop: `docker compose down`
-- Stop and delete all stored data: `docker compose down -v`
+- `./run.sh down` keeps data. `./run.sh reset` deletes it.
 
-> `database/init.sql` is idempotent and Spark re-applies it every time it starts, so schema upgrades never need `down -v`. After upgrading, replay a match once to fill in the newer fields (rows are updated in place).
+> `database/init.sql` is idempotent and Spark re-applies it every time it starts, so schema upgrades never need a reset. After upgrading, replay a match once to fill in the newer fields (rows are updated in place).
 
 ## Structure
-- `producer/`: Cricsheet parser and Kafka producer
+- `producer/`: Cricsheet parser, Kafka producer, mock match generator
 - `spark/`: Kafka consumer (Structured Streaming) that writes to PostgreSQL
 - `database/`: PostgreSQL tables and views
 - `dashboard/`: Streamlit analytics dashboard
-- `data/`: Cricsheet JSON files
+- `data/`: Cricsheet and mock match JSON files
+- `run.sh`: one command for every step
 
 ## What the dashboard shows
 Match info and result (including super overs), and for each innings: score, overs, run rate, a full batting card (dismissal, 4s/6s, strike rate, "did not bat"), extras breakdown, fall of wickets, bowling figures (overs, maidens, runs, wickets, economy, wides, no-balls), runs per over and the latest deliveries.

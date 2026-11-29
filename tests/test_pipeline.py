@@ -8,7 +8,7 @@ from conftest import ball, make_match, to_rows
 from replay_cricsheet import parse_match, parse_match_data
 
 ROOT = Path(__file__).resolve().parent.parent
-REAL_MATCHES = sorted((ROOT / "data").glob("*.json"))
+ALL_MATCHES = sorted((ROOT / "data").glob("*.json"))
 
 # One over exercising: a boundary, a no-ball+leg-bye combo, a catch, a ball
 # with TWO dismissals (non-striker run out + obstructing the field), and a
@@ -51,7 +51,7 @@ def test_super_over_flag():
     assert flags == {1: False, 2: True}
 
 
-@pytest.mark.parametrize("path", REAL_MATCHES, ids=lambda p: p.name)
+@pytest.mark.parametrize("path", ALL_MATCHES, ids=lambda p: p.name)
 def test_event_ids_unique_in_real_matches(path):
     ids = [e["event_id"] for e in parse_match(path)]
     assert len(ids) == len(set(ids)) > 100
@@ -141,6 +141,9 @@ EXPECTED = {  # official Cricsheet results for the bundled matches
     "match": {1: (214, 5), 2: (170, 10)},
     "match2": {1: (115, 10), 2: (116, 5)},
 }
+
+
+REAL_MATCHES = [ROOT / "data" / f"{name}.json" for name in EXPECTED]
 
 
 @pytest.mark.parametrize("path", REAL_MATCHES, ids=lambda p: p.name)
