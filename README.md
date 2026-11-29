@@ -11,15 +11,15 @@ This college-demo project replays a Cricsheet JSON match through Python, Kafka, 
 ```bash
 ./run.sh demo
 ```
-Builds and starts everything, streams a fake match, prints the dashboard URL. Open it.
+Builds and starts everything, streams the NZ v Australia match, prints the dashboard URL. Open it.
 
 Everyday commands, all safe to repeat:
 
 | Command | Does |
 | --- | --- |
 | `./run.sh up` | Start Kafka, Postgres, Spark, dashboard. Picks free host ports once, saves them in `.env`. |
-| `./run.sh replay` | Stream `data/mock_01.json` (0.2 s per ball). |
-| `./run.sh replay data/match.json 1` | Stream a chosen file, 1 s per ball. |
+| `./run.sh replay` | Stream `data/match.json` (NZ v Australia, 0.2 s per ball). |
+| `./run.sh replay data/mock_10.json 1` | Stream a chosen file, 1 s per ball. |
 | `./run.sh status` | Containers and rows stored per match. |
 | `./run.sh logs spark` | Last log lines of a service. |
 | `./run.sh down` | Stop. Data kept. |

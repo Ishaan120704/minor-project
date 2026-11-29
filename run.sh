@@ -57,14 +57,14 @@ cmd_up() {
 
 cmd_replay() { # [file] [delay seconds]
   ensure_env; ensure_mock
-  local file=${1:-data/mock_01.json} delay=${2:-0.2}
+  local file=${1:-data/match.json} delay=${2:-0.2}
   [ -f "$file" ] || die "no such file: $file"
   ensure_venv requirements.txt
   .venv/bin/python producer/replay_cricsheet.py --file "$file" --delay "$delay"
   echo "Done. Dashboard: http://localhost:${DASHBOARD_PORT}"
 }
 
-cmd_demo() { cmd_up; cmd_replay "${1:-data/mock_01.json}" "${2:-0.2}"; }
+cmd_demo() { cmd_up; cmd_replay "${1:-data/match.json}" "${2:-0.2}"; }
 
 cmd_mock() { python3 producer/mock_match.py "$@"; }
 
@@ -97,8 +97,8 @@ cmd_reset() {
 cmd_help() {
   cat <<'EOF'
 ./run.sh up                 start Kafka, Postgres, Spark, dashboard (builds on first run)
-./run.sh replay [file] [s]  stream a match into the pipeline (default data/mock_01.json, 0.2s per ball)
-./run.sh demo               up + replay mock_01 (full demo, one command)
+./run.sh replay [file] [s]  stream a match into the pipeline (default data/match.json, 0.2s per ball)
+./run.sh demo               up + replay NZ v Australia (full demo, one command)
 ./run.sh mock [--count N]   generate fake matches into data/
 ./run.sh status             containers + rows stored per match
 ./run.sh logs [service]     recent logs (spark, kafka, postgres, dashboard)
